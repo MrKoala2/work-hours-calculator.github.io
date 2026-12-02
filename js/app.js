@@ -338,13 +338,38 @@
         renderPicker();
     }
 
-    function rangesEqual(a, b) {
-        return a.start === b.start && a.end === b.end;
+    /**
+     * Объединяет пересекающиеся периоды в один: границы — от начала первого
+     * до конца последнего, поэтому остаётся самый продолжительный период.
+     */
+    function mergeOverlapping(ranges) {
+        var sorted = ranges.slice().sort(function (a, b) {
+            if (a.start !== b.start) {
+                return a.start < b.start ? -1 : 1;
+            }
+            return a.end < b.end ? -1 : (a.end > b.end ? 1 : 0);
+        });
+
+        var merged = [];
+        for (var i = 0; i < sorted.length; i++) {
+            var current = sorted[i];
+            var last = merged[merged.length - 1];
+
+            if (last && current.start <= last.end) {
+                if (current.end > last.end) {
+                    last.end = current.end;
+                }
+            } else {
+                merged.push({ start: current.start, end: current.end });
+            }
+        }
+
+        return merged;
     }
 
     /**
      * Фиксирует выбранный период.
-     * Если такие даты уже есть в списке, новый период не добавляется — обновляется старый.
+     * Пересекающиеся периоды объединяются в один — дубликатов в списке не остаётся.
      * @returns {number} индекс периода в списке (для подсветки) или -1
      */
     function commitPending() {
@@ -353,47 +378,21 @@
         }
 
         var range = { start: state.pendingStart, end: state.pendingEnd };
+        var list = state.vacations.slice();
         var target = state.editingIndex;
 
-        if (target === null) {
-            for (var i = 0; i < state.vacations.length; i++) {
-                if (rangesEqual(state.vacations[i], range)) {
-                    target = i;
-                    break;
-                }
-            }
-        }
-
-        if (target !== null && target < state.vacations.length) {
-            state.vacations[target] = range;
+        if (target !== null && target < list.length) {
+            list[target] = range;
         } else {
-            state.vacations.push(range);
+            list.push(range);
         }
 
-        // Убираем возможные дубликаты, оставляя по одному периоду каждого вида.
-        var unique = [];
-        for (var j = 0; j < state.vacations.length; j++) {
-            var duplicate = false;
-            for (var k = 0; k < unique.length; k++) {
-                if (rangesEqual(unique[k], state.vacations[j])) {
-                    duplicate = true;
-                    break;
-                }
-            }
-            if (!duplicate) {
-                unique.push(state.vacations[j]);
-            }
-        }
-        state.vacations = unique;
-
-        state.vacations.sort(function (a, b) {
-            return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
-        });
+        state.vacations = mergeOverlapping(list);
 
         var resultIndex = -1;
-        for (var n = 0; n < state.vacations.length; n++) {
-            if (rangesEqual(state.vacations[n], range)) {
-                resultIndex = n;
+        for (var i = 0; i < state.vacations.length; i++) {
+            if (state.vacations[i].start <= range.start && state.vacations[i].end >= range.end) {
+                resultIndex = i;
                 break;
             }
         }
