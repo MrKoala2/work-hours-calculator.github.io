@@ -409,6 +409,21 @@ body {
     box-shadow: var(--focus);
 }
 
+@keyframes chip-flash {
+    0% {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+    }
+    100% {
+        border-color: var(--border);
+        background: var(--surface-muted);
+    }
+}
+
+.vacation-chip--flash {
+    animation: chip-flash 0.9s ease-out;
+}
+
 /* Календарь */
 
 .calendar-popover {

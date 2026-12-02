@@ -338,26 +338,89 @@
         renderPicker();
     }
 
+    function rangesEqual(a, b) {
+        return a.start === b.start && a.end === b.end;
+    }
+
+    /**
+     * Фиксирует выбранный период.
+     * Если такие даты уже есть в списке, новый период не добавляется — обновляется старый.
+     * @returns {number} индекс периода в списке (для подсветки) или -1
+     */
     function commitPending() {
         if (!state.pendingStart || !state.pendingEnd) {
-            return;
+            return -1;
         }
 
         var range = { start: state.pendingStart, end: state.pendingEnd };
+        var target = state.editingIndex;
 
-        if (state.editingIndex !== null && state.editingIndex < state.vacations.length) {
-            state.vacations[state.editingIndex] = range;
+        if (target === null) {
+            for (var i = 0; i < state.vacations.length; i++) {
+                if (rangesEqual(state.vacations[i], range)) {
+                    target = i;
+                    break;
+                }
+            }
+        }
+
+        if (target !== null && target < state.vacations.length) {
+            state.vacations[target] = range;
         } else {
             state.vacations.push(range);
         }
+
+        // Убираем возможные дубликаты, оставляя по одному периоду каждого вида.
+        var unique = [];
+        for (var j = 0; j < state.vacations.length; j++) {
+            var duplicate = false;
+            for (var k = 0; k < unique.length; k++) {
+                if (rangesEqual(unique[k], state.vacations[j])) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) {
+                unique.push(state.vacations[j]);
+            }
+        }
+        state.vacations = unique;
 
         state.vacations.sort(function (a, b) {
             return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
         });
 
+        var resultIndex = -1;
+        for (var n = 0; n < state.vacations.length; n++) {
+            if (rangesEqual(state.vacations[n], range)) {
+                resultIndex = n;
+                break;
+            }
+        }
+
         state.editingIndex = null;
         state.pendingStart = null;
         state.pendingEnd = null;
+
+        return resultIndex;
+    }
+
+    function flashChip(index) {
+        var nodes = els.vacationList.querySelectorAll('.vacation-chip');
+        for (var i = 0; i < nodes.length; i++) {
+            nodes[i].classList.remove('vacation-chip--flash');
+        }
+
+        var node = nodes[index];
+        if (!node) {
+            return;
+        }
+
+        node.classList.add('vacation-chip--flash');
+        window.clearTimeout(flashChip.timer);
+        flashChip.timer = window.setTimeout(function () {
+            node.classList.remove('vacation-chip--flash');
+        }, 900);
     }
 
     function clearVacations() {
@@ -393,22 +456,32 @@
     }
 
     function selectDate(clickedIso) {
+        var committedIndex = -1;
+
         if (state.pendingStart && !state.pendingEnd) {
             if (clickedIso < state.pendingStart) {
                 state.pendingStart = clickedIso;
             } else {
                 state.pendingEnd = clickedIso;
-                commitPending();
+                committedIndex = commitPending();
             }
         } else {
             state.pendingStart = clickedIso;
             state.pendingEnd = null;
         }
 
-        updateRangeControl();
         renderVacationList();
         render();
-        renderPicker();
+
+        if (committedIndex !== -1) {
+            // Чаще всего отпуск один — после выбора периода закрываем календарь.
+            // Ещё один период добавляется повторным нажатием на поле отпуска.
+            flashChip(committedIndex);
+            closePicker();
+        } else {
+            updateRangeControl();
+            renderPicker();
+        }
     }
 
     function highlightRanges() {
