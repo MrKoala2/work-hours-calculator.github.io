@@ -97,7 +97,6 @@
 
     function cacheElements() {
         els.monthSelect = $('monthSelect');
-        els.yearSelect = $('yearSelect');
         els.prevMonth = $('prevMonth');
         els.nextMonth = $('nextMonth');
         els.rangeControl = $('rangeControl');
@@ -129,20 +128,12 @@
 
     function bindEvents() {
         els.monthSelect.addEventListener('change', function () {
-            var month = Number(els.monthSelect.value);
-            if (!Number.isFinite(month) || month < 1 || month > 12) {
+            var parsed = /^(\d{4})-(\d{2})$/.exec(els.monthSelect.value);
+            if (!parsed) {
                 return;
             }
-            state.month = month;
-            onMonthChanged();
-        });
-
-        els.yearSelect.addEventListener('change', function () {
-            var year = Number(els.yearSelect.value);
-            if (!Number.isFinite(year)) {
-                return;
-            }
-            state.year = year;
+            state.year = Number(parsed[1]);
+            state.month = Number(parsed[2]);
             onMonthChanged();
         });
 
@@ -249,29 +240,27 @@
 
     function renderMonthSelect() {
         var years = state.availableYears.length ? state.availableYears : [state.year];
-
-        els.yearSelect.innerHTML = '';
-        years.forEach(function (year) {
-            var option = document.createElement('option');
-            option.value = String(year);
-            option.textContent = String(year);
-            els.yearSelect.appendChild(option);
-        });
-
         els.monthSelect.innerHTML = '';
-        for (var month = 1; month <= 12; month++) {
-            var monthOption = document.createElement('option');
-            monthOption.value = pad2(month);
-            monthOption.textContent = MONTHS[month - 1];
-            els.monthSelect.appendChild(monthOption);
-        }
+
+        years.forEach(function (year) {
+            var group = document.createElement('optgroup');
+            group.label = String(year);
+
+            for (var month = 1; month <= 12; month++) {
+                var option = document.createElement('option');
+                option.value = year + '-' + pad2(month);
+                option.textContent = MONTHS[month - 1];
+                group.appendChild(option);
+            }
+
+            els.monthSelect.appendChild(group);
+        });
 
         syncMonthControls();
     }
 
     function syncMonthControls() {
-        els.yearSelect.value = String(state.year);
-        els.monthSelect.value = pad2(state.month);
+        els.monthSelect.value = state.year + '-' + pad2(state.month);
 
         var years = state.availableYears;
         if (years.length) {
@@ -690,6 +679,7 @@
                 : 'Без отпуска: ' + stats.hoursWithoutVacation + ' ч · в этом месяце отпуск часы не уменьшает';
         } else {
             els.vacationRow.hidden = true;
+            els.statVacation.textContent = '—';
             els.vacationBase.hidden = true;
             els.vacationBase.textContent = '';
         }
