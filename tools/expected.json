@@ -1,0 +1,236 @@
+[
+ {
+  "year": 2026,
+  "month": 1,
+  "vacation": null,
+  "hours": 120
+ },
+ {
+  "year": 2026,
+  "month": 2,
+  "vacation": null,
+  "hours": 152
+ },
+ {
+  "year": 2026,
+  "month": 3,
+  "vacation": null,
+  "hours": 168
+ },
+ {
+  "year": 2026,
+  "month": 4,
+  "vacation": null,
+  "hours": 175
+ },
+ {
+  "year": 2026,
+  "month": 5,
+  "vacation": null,
+  "hours": 151
+ },
+ {
+  "year": 2026,
+  "month": 6,
+  "vacation": null,
+  "hours": 167
+ },
+ {
+  "year": 2026,
+  "month": 7,
+  "vacation": null,
+  "hours": 184
+ },
+ {
+  "year": 2026,
+  "month": 8,
+  "vacation": null,
+  "hours": 168
+ },
+ {
+  "year": 2026,
+  "month": 9,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2026,
+  "month": 10,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2026,
+  "month": 11,
+  "vacation": null,
+  "hours": 159
+ },
+ {
+  "year": 2026,
+  "month": 12,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2027,
+  "month": 1,
+  "vacation": null,
+  "hours": 120
+ },
+ {
+  "year": 2027,
+  "month": 2,
+  "vacation": null,
+  "hours": 151
+ },
+ {
+  "year": 2027,
+  "month": 3,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2027,
+  "month": 4,
+  "vacation": null,
+  "hours": 175
+ },
+ {
+  "year": 2027,
+  "month": 5,
+  "vacation": null,
+  "hours": 152
+ },
+ {
+  "year": 2027,
+  "month": 6,
+  "vacation": null,
+  "hours": 167
+ },
+ {
+  "year": 2027,
+  "month": 7,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2027,
+  "month": 8,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2027,
+  "month": 9,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2027,
+  "month": 10,
+  "vacation": null,
+  "hours": 168
+ },
+ {
+  "year": 2027,
+  "month": 11,
+  "vacation": null,
+  "hours": 159
+ },
+ {
+  "year": 2027,
+  "month": 12,
+  "vacation": null,
+  "hours": 176
+ },
+ {
+  "year": 2026,
+  "month": 1,
+  "vacation": {
+   "start": "2026-01-01",
+   "end": "2026-01-10"
+  },
+  "hours": 120
+ },
+ {
+  "year": 2026,
+  "month": 4,
+  "vacation": {
+   "start": "2026-04-27",
+   "end": "2026-05-15"
+  },
+  "hours": 144
+ },
+ {
+  "year": 2026,
+  "month": 5,
+  "vacation": {
+   "start": "2026-04-27",
+   "end": "2026-05-15"
+  },
+  "hours": 80
+ },
+ {
+  "year": 2026,
+  "month": 12,
+  "vacation": {
+   "start": "2026-12-31",
+   "end": "2026-12-31"
+  },
+  "hours": 176
+ },
+ {
+  "year": 2027,
+  "month": 2,
+  "vacation": {
+   "start": "2027-02-10",
+   "end": "2027-02-16"
+  },
+  "hours": 111
+ },
+ {
+  "year": 2027,
+  "month": 4,
+  "vacation": {
+   "start": "2027-04-30",
+   "end": "2027-05-12"
+  },
+  "hours": 168
+ },
+ {
+  "year": 2027,
+  "month": 5,
+  "vacation": {
+   "start": "2027-04-30",
+   "end": "2027-05-12"
+  },
+  "hours": 104
+ },
+ {
+  "year": 2027,
+  "month": 6,
+  "vacation": {
+   "start": "2027-06-01",
+   "end": "2027-06-30"
+  },
+  "hours": 0
+ },
+ {
+  "year": 2027,
+  "month": 11,
+  "vacation": {
+   "start": "2027-11-15",
+   "end": "2027-12-10"
+  },
+  "hours": 63
+ },
+ {
+  "year": 2027,
+  "month": 12,
+  "vacation": {
+   "start": "2027-11-15",
+   "end": "2027-12-10"
+  },
+  "hours": 112
+ }
+]
