@@ -28,8 +28,11 @@
                               stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </button>
+                <span class="select-wrap select-wrap--year">
+                    <select class="select" id="yearSelect" aria-label="Выберите год"></select>
+                </span>
                 <span class="select-wrap">
-                    <select class="select" id="monthSelect" aria-label="Выберите месяц и год"></select>
+                    <select class="select" id="monthSelect" aria-label="Выберите месяц"></select>
                 </span>
                 <button type="button" class="icon-btn" id="nextMonth" aria-label="Следующий месяц">
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
@@ -120,11 +123,11 @@
                     <dd id="statRestDays">—</dd>
                 </div>
                 <div class="breakdown__row">
-                    <dt>Сокращённых дней</dt>
+                    <dt>Сокращённые дни</dt>
                     <dd id="statShortened">—</dd>
                 </div>
                 <div class="breakdown__row breakdown__row--vacation" id="vacationRow" hidden>
-                    <dt>Отпуск вычитает, дней</dt>
+                    <dt>Дней отпуска</dt>
                     <dd id="statVacation">—</dd>
                 </div>
             </dl>

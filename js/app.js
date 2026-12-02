@@ -97,6 +97,7 @@
 
     function cacheElements() {
         els.monthSelect = $('monthSelect');
+        els.yearSelect = $('yearSelect');
         els.prevMonth = $('prevMonth');
         els.nextMonth = $('nextMonth');
         els.rangeControl = $('rangeControl');
@@ -128,18 +129,21 @@
 
     function bindEvents() {
         els.monthSelect.addEventListener('change', function () {
-            var parsed = /^(\d{4})-(\d{2})$/.exec(els.monthSelect.value);
-            if (!parsed) {
+            var month = Number(els.monthSelect.value);
+            if (!Number.isFinite(month) || month < 1 || month > 12) {
                 return;
             }
-            state.year = Number(parsed[1]);
-            state.month = Number(parsed[2]);
-            if (!els.popover.hidden) {
-                state.calViewYear = state.year;
-                state.calViewMonth = state.month;
-                renderPicker();
+            state.month = month;
+            onMonthChanged();
+        });
+
+        els.yearSelect.addEventListener('change', function () {
+            var year = Number(els.yearSelect.value);
+            if (!Number.isFinite(year)) {
+                return;
             }
-            render();
+            state.year = year;
+            onMonthChanged();
         });
 
         els.prevMonth.addEventListener('click', function () { shiftMonth(-1); });
@@ -158,15 +162,36 @@
         els.calReset.addEventListener('click', clearVacations);
         els.calApply.addEventListener('click', closePicker);
 
+        // Клики внутри календаря не должны доходить до document: перерисовка сетки
+        // отсоединяет нажатую кнопку, и проверка contains() на document уже не сработает.
+        els.popover.addEventListener('click', function (event) {
+            event.stopPropagation();
+        });
+
         document.addEventListener('click', onDocumentClick);
         document.addEventListener('keydown', onKeyDown);
+    }
+
+    function onMonthChanged() {
+        if (!els.popover.hidden) {
+            state.calViewYear = state.year;
+            state.calViewMonth = state.month;
+            renderPicker();
+        }
+        render();
     }
 
     function onDocumentClick(event) {
         if (els.popover.hidden) {
             return;
         }
-        if (els.rangeControl.contains(event.target)) {
+
+        var target = event.target;
+        if (!target || !document.documentElement.contains(target)) {
+            // Элемент уже перерисован — считаем клик «внутренним».
+            return;
+        }
+        if (els.rangeControl.contains(target)) {
             return;
         }
         closePicker();
@@ -224,22 +249,29 @@
 
     function renderMonthSelect() {
         var years = state.availableYears.length ? state.availableYears : [state.year];
-        els.monthSelect.innerHTML = '';
 
+        els.yearSelect.innerHTML = '';
         years.forEach(function (year) {
-            for (var month = 1; month <= 12; month++) {
-                var option = document.createElement('option');
-                option.value = year + '-' + pad2(month);
-                option.textContent = MONTHS[month - 1] + ' ' + year;
-                els.monthSelect.appendChild(option);
-            }
+            var option = document.createElement('option');
+            option.value = String(year);
+            option.textContent = String(year);
+            els.yearSelect.appendChild(option);
         });
+
+        els.monthSelect.innerHTML = '';
+        for (var month = 1; month <= 12; month++) {
+            var monthOption = document.createElement('option');
+            monthOption.value = pad2(month);
+            monthOption.textContent = MONTHS[month - 1];
+            els.monthSelect.appendChild(monthOption);
+        }
 
         syncMonthControls();
     }
 
     function syncMonthControls() {
-        els.monthSelect.value = state.year + '-' + pad2(state.month);
+        els.yearSelect.value = String(state.year);
+        els.monthSelect.value = pad2(state.month);
 
         var years = state.availableYears;
         if (years.length) {
@@ -641,11 +673,11 @@
         els.statRestDays.textContent = String(stats.restDays);
 
         if (stats.shortenedDays.length) {
-            els.statShortened.textContent = stats.shortenedDays.length + ' · ' + stats.shortenedDays.map(function (day) {
+            els.statShortened.textContent = stats.shortenedDays.map(function (day) {
                 return formatShort(day, state.month);
             }).join(', ');
         } else {
-            els.statShortened.textContent = '0';
+            els.statShortened.textContent = '—';
         }
 
         if (state.vacations.length) {
