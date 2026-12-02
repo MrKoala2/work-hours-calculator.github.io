@@ -242,7 +242,7 @@ body {
     gap: 12px;
     width: 100%;
     min-height: 56px;
-    padding: 12px 46px 12px 16px;
+    padding: 12px 14px 12px 16px;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-muted);
@@ -277,7 +277,9 @@ body {
 .range-control__content {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 2px;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
@@ -297,31 +299,109 @@ body {
 .range-control__meta {
     font-size: 0.8rem;
     color: var(--muted);
-    min-height: 1em;
 }
 
-.clear-btn {
-    position: absolute;
-    top: 50%;
-    right: 10px;
-    transform: translateY(-50%);
+.range-control__meta:empty {
+    display: none;
+}
+
+.range-control__chevron {
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+}
+
+.range-control__button[aria-expanded="true"] .range-control__chevron {
+    transform: rotate(180deg);
+}
+
+/* Список добавленных отпусков */
+
+.vacation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.vacation-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-muted);
+}
+
+.vacation-chip__label {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vacation-chip__label:hover .vacation-chip__dates {
+    text-decoration: underline;
+}
+
+.vacation-chip__label:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+    border-radius: 6px;
+}
+
+.vacation-chip__dates {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.vacation-chip__days {
+    font-size: 0.8rem;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.vacation-chip__remove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: none;
     border-radius: 50%;
     background: transparent;
     color: var(--muted);
+    font-size: 1.1rem;
+    line-height: 1;
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.clear-btn:hover {
+.vacation-chip__remove:hover {
     background: var(--surface);
     color: var(--text);
+}
+
+.vacation-chip__remove:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
 }
 
 /* Календарь */
@@ -644,6 +724,7 @@ body {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: right;
+    overflow-wrap: anywhere;
 }
 
 .breakdown__row--vacation dd {

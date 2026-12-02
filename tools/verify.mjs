@@ -26,7 +26,7 @@ for (const item of expected) {
         year: item.year,
         month: item.month,
         calendar: calendars[item.year],
-        vacation: item.vacation
+        vacations: item.vacation ? [item.vacation] : []
     });
 
     const ok = stats.hours === item.hours;

@@ -96,7 +96,20 @@
             : { start: vacation.end, end: vacation.start };
     }
 
-    function computeMonth(year, month, calendar, vacation) {
+    /** Принимает массив отпусков (или один отпуск) и отбрасывает некорректные. */
+    function normalizeVacations(vacations) {
+        var list = Array.isArray(vacations) ? vacations : (vacations ? [vacations] : []);
+        var result = [];
+        for (var i = 0; i < list.length; i++) {
+            var range = normalizeVacation(list[i]);
+            if (range) {
+                result.push(range);
+            }
+        }
+        return result;
+    }
+
+    function computeMonth(year, month, calendar, ranges) {
         var totalDays = daysInMonth(year, month);
         var parsed = parseMonth(calendar, month);
 
@@ -104,12 +117,15 @@
         var blocked = new Set(parsed.nonWorking);
         var vacationDays = new Set();
 
-        if (vacation) {
+        if (ranges.length) {
             for (var day = 1; day <= totalDays; day++) {
                 var dayIso = toIso(year, month, day);
-                if (dayIso >= vacation.start && dayIso <= vacation.end) {
-                    vacationDays.add(day);
-                    blocked.add(day);
+                for (var r = 0; r < ranges.length; r++) {
+                    if (dayIso >= ranges[r].start && dayIso <= ranges[r].end) {
+                        vacationDays.add(day);
+                        blocked.add(day);
+                        break;
+                    }
                 }
             }
         }
@@ -171,20 +187,21 @@
      * @param {number} options.year
      * @param {number} options.month 1–12
      * @param {Object} options.calendar данные из data/calendar/<год>.json
-     * @param {{start: string, end: string}|null} [options.vacation] даты в формате YYYY-MM-DD
+     * @param {Array<{start: string, end: string}>} [options.vacations] даты в формате YYYY-MM-DD
+     * @param {{start: string, end: string}} [options.vacation] один отпуск (устаревший вариант)
      * @returns {Object} статистика месяца
      */
     function getMonthStats(options) {
         var year = Number(options.year);
         var month = Number(options.month);
         var calendar = options.calendar;
-        var vacation = normalizeVacation(options.vacation);
+        var vacations = normalizeVacations(options.vacations || options.vacation);
 
-        var stats = computeMonth(year, month, calendar, vacation);
-        var withoutVacation = vacation ? computeMonth(year, month, calendar, null) : stats;
+        var stats = computeMonth(year, month, calendar, vacations);
+        var withoutVacation = vacations.length ? computeMonth(year, month, calendar, []) : stats;
 
         stats.restDays = stats.totalDays - stats.workDays;
-        stats.hasVacation = Boolean(vacation);
+        stats.hasVacation = vacations.length > 0;
         stats.hoursWithoutVacation = withoutVacation.hours;
         stats.vacationHours = withoutVacation.hours - stats.hours;
         stats.vacationWorkDays = withoutVacation.workDays - stats.workDays;
@@ -200,6 +217,7 @@
         parseMonth: parseMonth,
         parseTransitions: parseTransitions,
         normalizeVacation: normalizeVacation,
+        normalizeVacations: normalizeVacations,
         getMonthStats: getMonthStats
     };
 })(window);

@@ -16,9 +16,10 @@
     var state = {
         year: 0,
         month: 0,
-        vacation: null,
+        vacations: [],
         pendingStart: null,
         pendingEnd: null,
+        editingIndex: null,
         calViewYear: 0,
         calViewMonth: 0,
         availableYears: [],
@@ -102,7 +103,7 @@
         els.rangeButton = $('rangeButton');
         els.rangeText = $('rangeText');
         els.rangeMeta = $('rangeMeta');
-        els.clearRange = $('clearRange');
+        els.vacationList = $('vacationList');
         els.popover = $('calendarPopover');
         els.calTitle = $('calTitle');
         els.calPrev = $('calPrev');
@@ -120,7 +121,6 @@
         els.statShortened = $('statShortened');
         els.statVacation = $('statVacation');
         els.vacationRow = $('vacationRow');
-        els.shortenedNote = $('shortenedNote');
         els.vacationBase = $('vacationBase');
         els.status = $('status');
         els.yearsInfo = $('yearsInfo');
@@ -147,21 +147,16 @@
 
         els.rangeButton.addEventListener('click', function () {
             if (els.popover.hidden) {
-                openPicker();
+                openPicker(null, null);
             } else {
                 closePicker();
             }
         });
 
-        els.clearRange.addEventListener('click', function () {
-            clearVacation();
-        });
-
         els.calPrev.addEventListener('click', function () { shiftPickerMonth(-1); });
         els.calNext.addEventListener('click', function () { shiftPickerMonth(1); });
-        els.calReset.addEventListener('click', clearVacation);
+        els.calReset.addEventListener('click', clearVacations);
         els.calApply.addEventListener('click', closePicker);
-        els.calGrid.addEventListener('click', onGridClick);
 
         document.addEventListener('click', onDocumentClick);
         document.addEventListener('keydown', onKeyDown);
@@ -171,7 +166,7 @@
         if (els.popover.hidden) {
             return;
         }
-        if (els.popover.contains(event.target) || els.rangeControl.contains(event.target)) {
+        if (els.rangeControl.contains(event.target)) {
             return;
         }
         closePicker();
@@ -232,15 +227,12 @@
         els.monthSelect.innerHTML = '';
 
         years.forEach(function (year) {
-            var group = document.createElement('optgroup');
-            group.label = String(year);
             for (var month = 1; month <= 12; month++) {
                 var option = document.createElement('option');
                 option.value = year + '-' + pad2(month);
-                option.textContent = MONTHS[month - 1];
-                group.appendChild(option);
+                option.textContent = MONTHS[month - 1] + ' ' + year;
+                els.monthSelect.appendChild(option);
             }
-            els.monthSelect.appendChild(group);
         });
 
         syncMonthControls();
@@ -291,27 +283,25 @@
         renderPicker();
     }
 
-    function currentRange() {
-        if (state.pendingStart) {
-            return { start: state.pendingStart, end: state.pendingEnd };
-        }
-        if (state.vacation) {
-            return { start: state.vacation.start, end: state.vacation.end };
-        }
-        return { start: null, end: null };
-    }
-
-    function openPicker() {
+    function openPicker(range, index) {
         els.popover.hidden = false;
         els.rangeButton.setAttribute('aria-expanded', 'true');
 
-        state.pendingStart = state.vacation ? state.vacation.start : null;
-        state.pendingEnd = state.vacation ? state.vacation.end : null;
+        if (range) {
+            state.pendingStart = range.start;
+            state.pendingEnd = range.end;
+            state.editingIndex = typeof index === 'number' ? index : null;
+        } else {
+            state.pendingStart = null;
+            state.pendingEnd = null;
+            state.editingIndex = null;
+        }
 
-        var anchor = state.vacation ? parseIso(state.vacation.start) : { year: state.year, month: state.month };
+        var anchor = range ? parseIso(range.start) : { year: state.year, month: state.month };
         state.calViewYear = anchor.year;
         state.calViewMonth = anchor.month;
 
+        updateRangeControl();
         renderPicker();
     }
 
@@ -319,17 +309,62 @@
         els.popover.hidden = true;
         els.rangeButton.setAttribute('aria-expanded', 'false');
 
-        // Незавершённый выбор (только дата начала) не превращаем в отпуск.
-        state.pendingStart = state.vacation ? state.vacation.start : null;
-        state.pendingEnd = state.vacation ? state.vacation.end : null;
-        updateRangeControl();
-    }
-
-    function clearVacation() {
-        state.vacation = null;
+        // Незавершённый выбор (только дата начала) отбрасываем.
         state.pendingStart = null;
         state.pendingEnd = null;
+        state.editingIndex = null;
         updateRangeControl();
+        renderPicker();
+    }
+
+    function commitPending() {
+        if (!state.pendingStart || !state.pendingEnd) {
+            return;
+        }
+
+        var range = { start: state.pendingStart, end: state.pendingEnd };
+
+        if (state.editingIndex !== null && state.editingIndex < state.vacations.length) {
+            state.vacations[state.editingIndex] = range;
+        } else {
+            state.vacations.push(range);
+        }
+
+        state.vacations.sort(function (a, b) {
+            return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
+        });
+
+        state.editingIndex = null;
+        state.pendingStart = null;
+        state.pendingEnd = null;
+    }
+
+    function clearVacations() {
+        state.vacations = [];
+        state.pendingStart = null;
+        state.pendingEnd = null;
+        state.editingIndex = null;
+        updateRangeControl();
+        renderVacationList();
+        if (!els.popover.hidden) {
+            renderPicker();
+        }
+        render();
+    }
+
+    function removeVacation(index) {
+        state.vacations.splice(index, 1);
+
+        if (state.editingIndex === index) {
+            state.editingIndex = null;
+            state.pendingStart = null;
+            state.pendingEnd = null;
+        } else if (state.editingIndex !== null && index < state.editingIndex) {
+            state.editingIndex--;
+        }
+
+        updateRangeControl();
+        renderVacationList();
         if (!els.popover.hidden) {
             renderPicker();
         }
@@ -337,65 +372,114 @@
     }
 
     function selectDate(clickedIso) {
-        if (!state.pendingStart || (state.pendingStart && state.pendingEnd)) {
+        if (state.pendingStart && !state.pendingEnd) {
+            if (clickedIso < state.pendingStart) {
+                state.pendingStart = clickedIso;
+            } else {
+                state.pendingEnd = clickedIso;
+                commitPending();
+            }
+        } else {
             state.pendingStart = clickedIso;
             state.pendingEnd = null;
-            state.vacation = null;
-        } else if (clickedIso < state.pendingStart) {
-            state.pendingStart = clickedIso;
-        } else {
-            state.pendingEnd = clickedIso;
-            state.vacation = { start: state.pendingStart, end: state.pendingEnd };
         }
 
         updateRangeControl();
-        renderPicker();
+        renderVacationList();
         render();
+        renderPicker();
     }
 
-    function onGridClick(event) {
-        var button = event.target.closest('.calendar__day');
-        if (!button || !els.calGrid.contains(button)) {
-            return;
+    function highlightRanges() {
+        var ranges = state.vacations.slice();
+
+        if (state.pendingStart) {
+            ranges.push({
+                start: state.pendingStart,
+                end: state.pendingEnd || state.pendingStart
+            });
         }
 
-        var clickedIso = button.getAttribute('data-iso');
-        var parsed = parseIso(clickedIso);
-        if (!parsed) {
-            return;
-        }
-
-        if (button.classList.contains('is-other-month')) {
-            state.calViewYear = parsed.year;
-            state.calViewMonth = parsed.month;
-        }
-
-        selectDate(clickedIso);
+        return ranges;
     }
 
     function updateRangeControl() {
-        var range = currentRange();
+        var text;
+        var meta = '';
+        var placeholder = false;
 
-        if (range.start && range.end) {
-            var days = daysInclusive(range.start, range.end);
-            els.rangeText.textContent = formatIso(range.start) + ' — ' + formatIso(range.end);
-            els.rangeMeta.textContent = days + ' ' + plural(days, DAY_FORMS);
-            els.rangeText.classList.remove('is-placeholder');
-            els.rangeButton.classList.add('has-value');
-            els.clearRange.hidden = false;
-        } else if (range.start) {
-            els.rangeText.textContent = formatIso(range.start) + ' — выберите дату окончания';
-            els.rangeMeta.textContent = '';
-            els.rangeText.classList.remove('is-placeholder');
-            els.rangeButton.classList.add('has-value');
-            els.clearRange.hidden = true;
+        if (state.pendingStart && !state.pendingEnd) {
+            text = 'Начало: ' + formatIso(state.pendingStart) + ' — выберите дату окончания';
+            meta = 'Нажмите на дату окончания отпуска';
+        } else if (state.pendingStart && state.pendingEnd) {
+            var days = daysInclusive(state.pendingStart, state.pendingEnd);
+            text = formatIso(state.pendingStart) + ' — ' + formatIso(state.pendingEnd);
+            meta = days + ' ' + plural(days, DAY_FORMS);
+        } else if (state.editingIndex !== null) {
+            text = 'Измените даты отпуска';
+            meta = 'Выберите начало и окончание заново';
         } else {
-            els.rangeText.textContent = 'Выберите даты отпуска';
-            els.rangeMeta.textContent = '';
-            els.rangeText.classList.add('is-placeholder');
-            els.rangeButton.classList.remove('has-value');
-            els.clearRange.hidden = true;
+            text = 'Добавить даты отпуска';
+            placeholder = true;
+            if (state.vacations.length) {
+                meta = 'Можно добавить ещё один период';
+            }
         }
+
+        els.rangeText.textContent = text;
+        els.rangeText.classList.toggle('is-placeholder', placeholder);
+        els.rangeMeta.textContent = meta;
+        els.rangeButton.classList.toggle('has-value', Boolean(state.pendingStart) || state.editingIndex !== null);
+    }
+
+    function renderVacationList() {
+        var list = els.vacationList;
+        list.innerHTML = '';
+
+        if (!state.vacations.length) {
+            list.hidden = true;
+            return;
+        }
+
+        list.hidden = false;
+
+        state.vacations.forEach(function (range, index) {
+            var days = daysInclusive(range.start, range.end);
+            var item = document.createElement('li');
+            item.className = 'vacation-chip';
+
+            var label = document.createElement('button');
+            label.type = 'button';
+            label.className = 'vacation-chip__label';
+            label.setAttribute('aria-label', 'Изменить отпуск ' + formatIso(range.start) + ' — ' + formatIso(range.end));
+            label.addEventListener('click', function () {
+                openPicker(range, index);
+            });
+
+            var dates = document.createElement('span');
+            dates.className = 'vacation-chip__dates';
+            dates.textContent = formatIso(range.start) + ' — ' + formatIso(range.end);
+
+            var meta = document.createElement('span');
+            meta.className = 'vacation-chip__days';
+            meta.textContent = days + ' ' + plural(days, DAY_FORMS);
+
+            label.appendChild(dates);
+            label.appendChild(meta);
+
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'vacation-chip__remove';
+            remove.setAttribute('aria-label', 'Удалить отпуск ' + formatIso(range.start) + ' — ' + formatIso(range.end));
+            remove.textContent = '×';
+            remove.addEventListener('click', function () {
+                removeVacation(index);
+            });
+
+            item.appendChild(label);
+            item.appendChild(remove);
+            list.appendChild(item);
+        });
     }
 
     function renderWeekdays() {
@@ -471,7 +555,7 @@
             nextDay++;
         }
 
-        var range = currentRange();
+        var ranges = highlightRanges();
         var today = todayIso();
         var fragment = document.createDocumentFragment();
 
@@ -500,21 +584,45 @@
                 }
             }
 
+            var isStart = false;
+            var isEnd = false;
+            var inRange = false;
+
+            for (var r = 0; r < ranges.length; r++) {
+                if (cellIso === ranges[r].start) {
+                    isStart = true;
+                }
+                if (cellIso === ranges[r].end) {
+                    isEnd = true;
+                }
+                if (cellIso > ranges[r].start && cellIso < ranges[r].end) {
+                    inRange = true;
+                }
+            }
+
             if (cellIso === today) {
                 button.classList.add('is-today');
             }
-            if (range.start && cellIso === range.start) {
+            if (isStart) {
                 button.classList.add('is-range-start');
             }
-            if (range.end && cellIso === range.end) {
+            if (isEnd) {
                 button.classList.add('is-range-end');
             }
-            if (range.start && range.end && cellIso > range.start && cellIso < range.end) {
+            if (inRange) {
                 button.classList.add('is-in-range');
             }
-            if (range.start && range.end && cellIso >= range.start && cellIso <= range.end) {
+            if (isStart || isEnd || inRange) {
                 button.setAttribute('aria-pressed', 'true');
             }
+
+            button.addEventListener('click', function () {
+                if (cell.other) {
+                    state.calViewYear = cell.year;
+                    state.calViewMonth = cell.month;
+                }
+                selectDate(cellIso);
+            });
 
             fragment.appendChild(button);
         });
@@ -533,28 +641,21 @@
         els.statRestDays.textContent = String(stats.restDays);
 
         if (stats.shortenedDays.length) {
-            els.statShortened.textContent = String(stats.shortenedDays.length);
-            els.shortenedNote.hidden = false;
-            els.shortenedNote.textContent = 'Сокращённые дни: ' + stats.shortenedDays.map(function (day) {
+            els.statShortened.textContent = stats.shortenedDays.length + ' · ' + stats.shortenedDays.map(function (day) {
                 return formatShort(day, state.month);
             }).join(', ');
         } else {
-            els.statShortened.textContent = '—';
-            els.shortenedNote.hidden = true;
-            els.shortenedNote.textContent = '';
+            els.statShortened.textContent = '0';
         }
 
-        if (state.vacation) {
+        if (state.vacations.length) {
             els.vacationRow.hidden = false;
-            if (stats.vacationWorkDays > 0) {
-                els.statVacation.textContent = '−' + stats.vacationWorkDays + ' ' +
-                    plural(stats.vacationWorkDays, DAY_FORMS) + ' (−' + stats.vacationHours + ' ч)';
-            } else {
-                els.statVacation.textContent = 'нет рабочих дней в месяце';
-            }
+            els.statVacation.textContent = String(stats.vacationWorkDays);
 
             els.vacationBase.hidden = false;
-            els.vacationBase.textContent = 'Без отпуска: ' + stats.hoursWithoutVacation + ' ч';
+            els.vacationBase.textContent = stats.vacationHours > 0
+                ? 'Без отпуска: ' + stats.hoursWithoutVacation + ' ч · отпуск отнимает ' + stats.vacationHours + ' ч'
+                : 'Без отпуска: ' + stats.hoursWithoutVacation + ' ч · в этом месяце отпуск часы не уменьшает';
         } else {
             els.vacationRow.hidden = true;
             els.vacationBase.hidden = true;
@@ -594,7 +695,7 @@
                     year: year,
                     month: month,
                     calendar: calendar,
-                    vacation: state.vacation
+                    vacations: state.vacations
                 });
                 hideStatus();
                 renderResult(stats);
@@ -622,6 +723,7 @@
         cacheElements();
         bindEvents();
         updateRangeControl();
+        renderVacationList();
 
         var now = new Date();
         var currentYear = now.getFullYear();
